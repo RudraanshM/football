@@ -305,7 +305,7 @@ Didier Drogba|CIV|CHE|ST|88
 Lionel Messi|ARG|MIA|RW|98
 Cristiano Ronaldo|POR|ALN|ST|97
 Kylian Mbappé|FRA|RMA|ST|91
-Erling Haaland|NOR|MCI|ST|91
+Erling Haaland|NOR|MCI|ST|94
 Rodri|ESP|MCI|CDM|91
 Vinícius Júnior|BRA|RMA|LW|90
 Jude Bellingham|ENG|RMA|CM|90
@@ -467,7 +467,19 @@ Alexander Sørloth|NOR|ATM|ST|79|Alexander_Sørloth
 Dominik Livaković|CRO|FCP|GK|81|Dominik_Livaković
 Kalidou Koulibaly|SEN|NAP|CB|82
 Lisandro Martínez|ARG|MUN|CB|83
-Ansu Fati|ESP|BAR|LW|81`.split('\n').map(r=>{const[n,nat,club,pos,rt,w]=r.split('|');return{id:n,name:n,nat,club,pos,r:+rt,w:(w||n).replace(/ /g,'_'),icon:ICON.has(n)}});
+Ansu Fati|ESP|BAR|LW|81
+Joško Gvardiol|CRO|MCI|LB|89
+Thiago Silva|BRA|CHE|CB|89
+Ronald Araújo|URU|BAR|CB|89
+Federico Dimarco|ITA|INT|LB|88
+Theo Hernández|FRA|MIL|LB|89
+Franco Baresi|ITA|MIL|CB|92
+Fabio Cannavaro|ITA|RMA|CB|90
+Giorgio Chiellini|ITA|JUV|CB|89
+Nemanja Vidić|SRB|MUN|CB|88
+Ashley Cole|ENG|CHE|LB|88
+Dani Alves|BRA|BAR|RB|90
+Carles Puyol|ESP|BAR|CB|90`.split('\n').map(r=>{const[n,nat,club,pos,rt,w]=r.split('|');return{id:n,name:n,nat,club,pos,r:+rt,w:(w||n).replace(/ /g,'_'),icon:ICON.has(n)}});
 
 // 8 rarities. Common <82, Uncommon 82-83, Rare 84-85, Epic 86-88, Legendary 89-91, Mythic 92-94, Transcendent 95-96, GOAT 97+
 const TIERS=[{k:'common',n:'Common'},{k:'uncommon',n:'Uncommon'},{k:'rare',n:'Rare'},{k:'epic',n:'Epic'},{k:'legendary',n:'Legendary'},{k:'mythic',n:'Mythic'},{k:'transcendent',n:'Transcendent'},{k:'goat',n:'GOAT'}];
@@ -838,7 +850,7 @@ function pass(c,r){
  return true}
 function shoot(o){
  const goalX=o.side?-52.5:52.5,dist=Math.abs(o.x-goalX),gk=M.pl[(1-o.side)*11];
- const pGoal=clamp(0.12+(o.a.sho-60)/180-dist/160-(gk.a.gk-60)/220,0.03,0.5);
+ const pGoal=clamp(0.31+(o.a.sho-gk.a.gk)/140-dist/120,0.12,0.62);
  const r=Math.random(),goal=r<pGoal,onT=r<pGoal+0.25;
  const tz=goal?(Math.random()-0.5)*6.2:(Math.random()<0.5?-1:1)*(4+Math.random()*4);
  const lob=Math.random()<0.25;
@@ -903,7 +915,7 @@ function decide(dt){
  const press=nearestOppDist(o),goalX=o.side?-52.5:52.5,dG=Math.abs(o.x-goalX);
  if(o.hold>0&&press>1.2)return;
  o.hold=0.7+Math.random()*0.9;
- if(dG<26&&Math.random()<clamp(1.1-dG*0.03,0.35,0.85)){shoot(o);return}
+ if(dG<30&&Math.random()<clamp(1.25-dG*0.025,0.45,0.9)){shoot(o);return}
  const r=chooseTarget(o);
  if(r&&(press<=1.2||Math.random()<0.9)&&pass(o,r))return;
  o.hold=0.5}
