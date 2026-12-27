@@ -482,9 +482,15 @@ Dani Alves|BRA|BAR|RB|90
 Carles Puyol|ESP|BAR|CB|90`.split('\n').map(r=>{const[n,nat,club,pos,rt,w]=r.split('|');return{id:n,name:n,nat,club,pos,r:+rt,w:(w||n).replace(/ /g,'_'),icon:ICON.has(n)}});
 
 // 8 rarities. Common <82, Uncommon 82-83, Rare 84-85, Epic 86-88, Legendary 89-91, Mythic 92-94, Transcendent 95-96, GOAT 97+
-const TIERS=[{k:'common',n:'Common'},{k:'uncommon',n:'Uncommon'},{k:'rare',n:'Rare'},{k:'epic',n:'Epic'},{k:'legendary',n:'Legendary'},{k:'mythic',n:'Mythic'},{k:'transcendent',n:'Transcendent'},{k:'goat',n:'GOAT'}];
-const TC=['#d8b48e','#8fd17a','#5da0ff','#c08bff','#ffd75a','#ff4fa3','#ffffff','#ffd24f'];
-const ti=p=>p.r>=97?7:p.r>=95?6:p.r>=92?5:p.r>=89?4:p.r>=86?3:p.r>=84?2:p.r>=82?1:0;
+// MEME cards (Super pack only, 0.1% per card). Kept out of normal pools.
+const MEMES=[{id:'mbappu',name:'Mbappu',nat:'FRA',club:'RMA',pos:'ST',r:110,w:'',icon:false,meme:true},
+ {id:'hitman',name:'Hit Man',nat:'BRA',club:'ATM',pos:'ST',r:105,w:'',icon:false,meme:true}];
+const bid=id=>id.split('#')[0];
+// a Prime copy is stored as 'id#p' in S.own and squad: same player, rating +1
+const getP=id=>{if(!id)return null;const b=P.find(x=>x.id===bid(id))||MEMES.find(x=>x.id===bid(id));if(!b)return null;return id.endsWith('#p')?{...b,id,r:b.r+1,prime:true}:b};
+const TIERS=[{k:'common',n:'Common'},{k:'uncommon',n:'Uncommon'},{k:'rare',n:'Rare'},{k:'epic',n:'Epic'},{k:'legendary',n:'Legendary'},{k:'mythic',n:'Mythic'},{k:'transcendent',n:'Transcendent'},{k:'goat',n:'GOAT'},{k:'meme',n:'MEME'}];
+const TC=['#d8b48e','#8fd17a','#5da0ff','#c08bff','#ffd75a','#ff4fa3','#ffffff','#ffd24f','#ff2bd6'];
+const ti=p=>p.meme?8:p.r>=97?7:p.r>=95?6:p.r>=92?5:p.r>=89?4:p.r>=86?3:p.r>=84?2:p.r>=82?1:0;
 const hash=s=>{let x=7;for(const c of s)x=(x*31+c.charCodeAt(0))>>>0;return x};
 const pick=a=>a[(Math.random()*a.length)|0];
 const PACKS=[
@@ -493,7 +499,8 @@ const PACKS=[
  {id:'club',name:'CLUB',price:450,n:4,w:[42,34,17,6,0.9,0.1,0,0],min:2,unlock:1200,mode:'club',pc:'#1f8a4c',d:'4 cards from one random club. Rare or better guaranteed.'},
  {id:'nation',name:'NATION',price:450,n:4,w:[42,34,17,6,0.9,0.1,0,0],min:2,unlock:1200,mode:'nation',pc:'#2b6fd6',d:'4 cards from one random country. Rare or better guaranteed.'},
  {id:'gold',name:'GOLD',price:700,n:5,w:[12,30,32,20,5.5,0.5,0,0],min:3,unlock:2500,pc:'#e0a914',d:'5 cards. At least one Epic or better, real Legendary chances.'},
- {id:'icon',name:'ICON',price:1500,n:3,w:[0,0,0,60,36,3.5,0,0.5],mode:'icon',unlock:5000,pc:'#c0187d',d:'3 cards. One is a guaranteed club legend. Tiny chance at a GOAT.'}];
+ {id:'icon',name:'ICON',price:1500,n:3,w:[0,0,0,60,36,3.5,0,0.5],mode:'icon',unlock:5000,pc:'#c0187d',d:'3 cards. One is a guaranteed club legend. Tiny chance at a GOAT.'},
+ {id:'super',name:'SUPER',price:2500,n:4,w:[0,0,10,40,30,15,4,1],min:3,mode:'super',unlock:8000,pc:'#ff2bd6',d:'4 cards. Each card has a 0.1% chance to be a MEME legend (110 or 105). Every pack gives 1 Prime Mutation.'}];
 
 const DIVS=[
  {n:'Division 3 · Amateur',lo:76,hi:82,names:['Riverside Rovers','Harbour Town','Millbrook Utd','Ashford City','Greystone FC','Pinewood Albion','Ferndale Wanderers']},
@@ -521,11 +528,11 @@ const today=()=>new Date().toDateString();
 const FRESH=()=>({coins:600,packs:0,spent:0,own:{},squad:Array(11).fill(null),best:0,bonusAt:0,div:0,season:null,trophies:0,wins:0,streak:0,bestStreak:0,ach:{},mDate:'',missions:[],played:0,pens:0,penHist:{shot:[0,0,0],dive:[0,0,0]}});
 let S=FRESH();
 try{Object.assign(S,JSON.parse(localStorage.getItem('fl-cards4')||'{}'))}catch(e){}
-S.spent??=0;S.bestStreak??=0;S.pens??=0;S.penHist??={shot:[0,0,0],dive:[0,0,0]};
+S.spent??=0;S.primes??=0;S.awards??=[];S.bestStreak??=0;S.pens??=0;S.penHist??={shot:[0,0,0],dive:[0,0,0]};
 for(const k in S.own){S.own[k].lvl??=0}
 const save=()=>{try{localStorage.setItem('fl-cards4',JSON.stringify(S))}catch(e){}};
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),2600)}
-const ownedWhere=fn=>Object.keys(S.own).some(id=>fn(P.find(p=>p.id===id)));
+const ownedWhere=fn=>Object.keys(S.own).some(id=>fn(getP(id)));
 
 const pc={};
 const getPhoto=w=>pc[w]??=fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(w)).then(r=>r.json()).then(j=>j.thumbnail?.source||null).catch(()=>null);
@@ -543,14 +550,14 @@ function jersey(k,num){const[,c1,c2,pt]=k,u='c'+Math.random().toString(36).slice
 
 const GR={ATT:[2,4,-4,2,-32,-8],MID:[-2,-4,5,3,-14,-4],DEF:[-6,-22,-5,-8,4,5],GK:[0,0,0,0,0,0]};
 const grp=p=>p.pos==='GK'?'GK':/^(ST|CF|LW|RW)$/.test(p.pos)?'ATT':/^(CM|CAM|CDM)$/.test(p.pos)?'MID':'DEF';
-const stats=p=>{const g=grp(p),l=g==='GK'?['DIV','HAN','KIC','REF','SPD','POS']:['PAC','SHO','PAS','DRI','DEF','PHY'],boost=p.r>=97?4:0;return l.map((x,i)=>[x,Math.max(38,Math.min(99,p.r+GR[g][i]+(hash(p.id+i)%7)-3+boost))])};
+const stats=p=>{const g=grp(p),l=g==='GK'?['DIV','HAN','KIC','REF','SPD','POS']:['PAC','SHO','PAS','DRI','DEF','PHY'],boost=p.r>=97?4:0;return l.map((x,i)=>[x,Math.max(38,Math.min(p.meme?115:p.prime?100:99,p.r+GR[g][i]+(hash(bid(p.id)+i)%7)-3+boost))])};
 const sv=(p,l)=>{const s=stats(p).find(x=>x[0]===l);return (s?s[1]:55)+lvlOf(p.id)};
 const kitOf=p=>S.own[p.id]?.kit==='country'?NA[p.nat]:CL[p.club];
 const numOf=p=>[7,9,10,11,8,6,4,5,17,21,14,23][hash(p.id)%12];
 const lvlOf=id=>S.own[id]?.lvl||0;
 const eff=p=>p.r+lvlOf(p.id);
 function card(p,fs=16){const t=TIERS[ti(p)],k=kitOf(p),lv=lvlOf(p.id);
- return`<div class="card ${t.k} tilt" style="--fs:${fs}px;--k1:${k[1]}88">${lv?`<span class="lvl">+${lv}</span>`:''}<div class="top"><b>${eff(p)}</b><span>${p.pos}</span><i>${p.nat}</i></div><div class="ph" data-w="${p.w}">${sil}</div><div class="kit">${jersey(k,numOf(p))}</div><h3 style="font-size:${p.name.length>17?1.1:1.45}em">${p.name}</h3><div class="st">${stats(p).map(([l,v])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div><div class="meta">${CL[p.club][0]}${p.icon?' · ICON':''}</div></div>`}
+ return`<div class="card ${t.k} tilt" style="--fs:${fs}px;--k1:${k[1]}88">${lv?`<span class="lvl">+${lv}</span>`:''}${p.prime?'<span class="lvl" style="left:auto;right:6px;background:#ff2bd6">PRIME</span>':''}<div class="top"><b>${eff(p)}</b><span>${p.pos}</span><i>${p.nat}</i></div><div class="ph" data-w="${p.w}">${sil}</div><div class="kit">${jersey(k,numOf(p))}</div><h3 style="font-size:${p.name.length>17?1.1:1.45}em">${p.name}</h3><div class="st">${stats(p).map(([l,v])=>`<div><b>${v}</b><span>${l}</span></div>`).join('')}</div><div class="meta">${CL[p.club][0]}${p.icon?' · ICON':''}</div></div>`}
 document.addEventListener('pointermove',e=>{const c=e.target.closest?.('.tilt');document.querySelectorAll('.tilt.on').forEach(x=>{if(x!==c){x.classList.remove('on');x.style.removeProperty('--rx');x.style.removeProperty('--ry')}});
  if(!c||e.pointerType==='touch')return;const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;c.classList.add('on');c.style.setProperty('--ry',((x-.5)*18)+'deg');c.style.setProperty('--rx',((.5-y)*18)+'deg');c.style.setProperty('--mx',x*100+'%');c.style.setProperty('--my',y*100+'%')});
 
@@ -568,12 +575,13 @@ function pickFrom(pool,w){const av=TIERS.map((_,i)=>pool.some(p=>ti(p)===i)?(w[i
 function gen(pk){let pool=P,label=pk.name+' PACK';
  if(pk.mode==='club'||pk.mode==='nation'){const f=pk.mode==='club'?'club':'nat',T=pk.mode==='club'?CL:NA,ks=Object.keys(T).filter(k=>P.filter(p=>p[f]===k).length>=4),k=pick(ks);pool=P.filter(p=>p[f]===k);label=T[k][0].toUpperCase()+' PACK'}
  const out=[];for(let i=0;i<pk.n;i++)out.push(pickFrom(pool,pk.w));
+ if(pk.mode==='super')for(let i=0;i<pk.n;i++)if(Math.random()<0.001)out[i]=pick(MEMES);
  if(pk.mode==='icon')out[0]=pickFrom(P.filter(p=>p.icon),[0,0,0,1,1,1,1,1]);
  if(pk.min&&!out.some(p=>ti(p)>=pk.min))out[pk.n-1]=pickFrom(pool,pk.w.map((x,i)=>i>=pk.min?(x||1):0));
  out.sort((a,b)=>a.r-b.r);
  return{label,cards:out.map(p=>{const dup=!!S.own[p.id];if(dup)S.own[p.id].n++;else S.own[p.id]={n:1,kit:'club',lvl:0};S.best=Math.max(S.best,p.r);return{p,dup}})}}
 let cur=null,busy=false;
-function openPack(pk){if(busy||S.coins<pk.price||S.spent<pk.unlock)return;busy=true;S.coins-=pk.price;S.spent+=pk.price;S.packs++;track('pack');const g=gen(pk);save();cur={pk,g,left:g.cards.length};g.cards.forEach(c=>getPhoto(c.p.w));
+function openPack(pk){if(busy||S.coins<pk.price||S.spent<pk.unlock)return;busy=true;S.coins-=pk.price;S.spent+=pk.price;S.packs++;track('pack');const g=gen(pk);if(pk.mode==='super')S.primes=(S.primes||0)+1;save();cur={pk,g,left:g.cards.length};g.cards.forEach(c=>getPhoto(c.p.w));
  $('scT').textContent=g.label;$('scene').hidden=false;document.body.style.overflow='hidden';fit();stageCut();renderAll()}
 function stageCut(){const pk=cur.pk;
  $('scBot').innerHTML='<button class="ghost" id="cutBtn">Cut it open</button>';
@@ -602,26 +610,28 @@ async function flip(el){if(el.dataset.b)return;el.dataset.b=1;const c=cur.g.card
 function close(){$('scene').hidden=true;document.body.style.overflow='';busy=false;cur=null;renderAll()}
 $('scX').onclick=close;
 
-function train(id){const o=S.own[id],p=P.find(x=>x.id===id),cost=200*(o.lvl+1);
+function makePrime(id){if((S.primes||0)<1)return toast('No Prime Mutation');const pid=id+'#p';if(S.own[pid])return toast('You already have the prime version');
+ S.primes--;S.own[pid]={n:1,kit:S.own[id].kit||'club',lvl:0};save();const q=getP(pid);toast(`${q.name} PRIME created: rating ${q.r}`);openCard(pid);renderAll()}
+function train(id){const o=S.own[id],p=getP(id),cost=200*(o.lvl+1);
  if(o.lvl>=5)return toast('Already max level');if(o.n<2)return toast('Need a spare copy to train');if(S.coins<cost)return toast(`Need ${cost} coins`);
  S.coins-=cost;o.lvl++;o.n--;track('train');save();toast(`${p.name} is now +${o.lvl}`);
  checkAch();openCard(id);renderAll()}
 
 // ---------- squad ----------
-function starters(){return S.squad.map(id=>id?P.find(p=>p.id===id):null).filter(Boolean)}
+function starters(){return S.squad.map(id=>id?getP(id):null).filter(Boolean)}
 function chemOf(){const st=starters();let pairs=0;for(let i=0;i<st.length;i++)for(let j=i+1;j<st.length;j++)if(st[i].club===st[j].club||st[i].nat===st[j].nat)pairs++;return Math.min(6,pairs)}
-function squadRating(){let sum=0;S.squad.forEach(id=>{const p=id?P.find(x=>x.id===id):null;sum+=p?eff(p):55});return Math.round(sum/11+chemOf())}
+function squadRating(){let sum=0;S.squad.forEach(id=>{const p=id?getP(id):null;sum+=p?eff(p):55});return Math.round(sum/11+chemOf())}
 function renderSquad(){
  const pitch=$('pitch');
- pitch.innerHTML=SLOTS.map((s,i)=>{const id=S.squad[i],p=id?P.find(x=>x.id===id):null;
+ pitch.innerHTML=SLOTS.map((s,i)=>{const id=S.squad[i],p=id?getP(id):null;
   return`<button class="slot" data-i="${i}" style="left:${s.x}%;top:${s.y}%">${p?card(p,6):`<div class="slot empty">${s.g}</div>`}</button>`}).join('');
  hydrate(pitch);
  $('sqRating').textContent=squadRating();$('sqChem').textContent='+'+chemOf();$('hTeam').textContent=squadRating();
- $('xiList').innerHTML=S.squad.map((id,i)=>{const p=id?P.find(x=>x.id===id):null;return p?`${SLOTS[i].g}: ${p.name} (${eff(p)})`:`${SLOTS[i].g}: empty`}).join('<br>');
+ $('xiList').innerHTML=S.squad.map((id,i)=>{const p=id?getP(id):null;return p?`${SLOTS[i].g}: ${p.name} (${eff(p)})`:`${SLOTS[i].g}: empty`}).join('<br>');
 }
 $('pitch').onclick=e=>{const b=e.target.closest('.slot');if(b)openPicker(+b.dataset.i)};
 function openPicker(i){const g=SLOTS[i].g,dlg=$('dlg');
- const list=Object.keys(S.own).map(id=>P.find(p=>p.id===id)).filter(p=>grp(p)===g&&!S.squad.includes(p.id)).sort((a,b)=>eff(b)-eff(a));
+ const list=Object.keys(S.own).map(id=>getP(id)).filter(p=>grp(p)===g&&!S.squad.some((x,j)=>j!==i&&x&&bid(x)===bid(p.id))).sort((a,b)=>eff(b)-eff(a));
  const scout=g==='GK'?P.filter(p=>grp(p)==='GK'&&!S.own[p.id]).sort((a,b)=>a.r-b.r):[];
  dlg.innerHTML=`<h3 class="s">Pick a ${g} for slot ${i+1}</h3><p class="muted">${list.length?'Players you own that fit this slot, best first.':g==='GK'?'You own no free keepers yet. Scout one for free below, or open packs.':'No free '+g+' players in your collection. Open packs to find some.'}</p><div class="pickgrid">${list.map(p=>`<button data-id="${p.id}">${card(p,8)}</button>`).join('')}</div>${!list.length&&g==='GK'&&scout.length?`<p class="muted">Scout a keeper for free:</p><div class="pickgrid">${scout.slice(0,6).map(p=>`<button data-scout="${p.id}">${card(p,8)}</button>`).join('')}</div>`:''}<div style="display:flex;gap:10px;margin-top:12px"><button class="ghost" id="rmSlot">Remove from slot</button><button class="ghost" id="closeP">Close</button></div>`;
  hydrate(dlg);if(!dlg.open)dlg.showModal();
@@ -629,8 +639,8 @@ function openPicker(i){const g=SLOTS[i].g,dlg=$('dlg');
  dlg.querySelectorAll('.pickgrid button[data-scout]').forEach(b=>b.onclick=()=>{const id=b.dataset.scout;S.own[id]??={n:1,kit:'club',lvl:0};S.squad[i]=id;toast('Keeper scouted and added to your XI');afterSquad();dlg.close()});
  $('rmSlot').onclick=()=>{S.squad[i]=null;afterSquad();dlg.close()};$('closeP').onclick=()=>dlg.close()}
 function afterSquad(){save();checkAch();renderSquad()}
-$('autoXI').onclick=()=>{const owned=Object.keys(S.own).map(id=>P.find(p=>p.id===id));const used=new Set();
- SLOTS.forEach((s,i)=>{const best=owned.filter(p=>grp(p)===s.g&&!used.has(p.id)).sort((a,b)=>eff(b)-eff(a))[0];S.squad[i]=best?best.id:null;if(best)used.add(best.id)});
+$('autoXI').onclick=()=>{const owned=Object.keys(S.own).map(id=>getP(id));const used=new Set();
+ SLOTS.forEach((s,i)=>{const best=owned.filter(p=>grp(p)===s.g&&!used.has(bid(p.id))).sort((a,b)=>eff(b)-eff(a))[0];S.squad[i]=best?best.id:null;if(best)used.add(bid(best.id))});
  afterSquad();toast('XI filled with your best players')};
 $('clearXI').onclick=()=>{S.squad=Array(11).fill(null);afterSquad()};
 
@@ -638,14 +648,14 @@ $('clearXI').onclick=()=>{S.squad=Array(11).fill(null);afterSquad()};
 const schedule=n=>{let arr=[...Array(n).keys()],rounds=[];for(let r=0;r<n-1;r++){const pr=[];for(let i=0;i<n/2;i++){const a=arr[i],b=arr[n-1-i];pr.push(r%2?[b,a]:[a,b])}rounds.push(pr);arr=[arr[0],arr[n-1],...arr.slice(1,n-1)]}return rounds.concat(rounds.map(rd=>rd.map(([a,b])=>[b,a])))};
 function newSeason(){const d=DIVS[S.div];
  const teams=[{n:'You',u:1,r:0,pt:0,w:0,d:0,l:0,gf:0,ga:0},...d.names.map(n=>({n,u:0,r:d.lo+(hash(n)%(d.hi-d.lo+1)),pt:0,w:0,d:0,l:0,gf:0,ga:0}))];
- S.season={md:0,teams,sched:schedule(teams.length)};save()}
+ S.season={md:0,teams,sched:schedule(teams.length),pst:{}};save()}
 const standings=()=>[...S.season.teams].sort((a,b)=>b.pt-a.pt||(b.gf-b.ga)-(a.gf-a.ga)||b.gf-a.gf);
 function qsim(a,b){let ga=0,gb=0;for(let k=0;k<8;k++){const pa=clamp(0.5+(a-b)*0.02,0.1,0.9);if(Math.random()<pa){if(Math.random()<.25)ga++}else if(Math.random()<.25)gb++}return[ga,gb]}
 function applyRes(a,b,ga,gb){a.gf+=ga;a.ga+=gb;b.gf+=gb;b.ga+=ga;
  if(ga>gb){a.pt+=3;a.w++;b.l++}else if(gb>ga){b.pt+=3;b.w++;a.l++}else{a.pt++;b.pt++;a.d++;b.d++}}
 
 // ---------- TEAM STRENGTH FROM STATS ----------
-function userStr(){const ps=S.squad.map(id=>id?P.find(x=>x.id===id):null);
+function userStr(){const ps=S.squad.map(id=>id?getP(id):null);
  const avg=(arr,f)=>arr.reduce((a,p)=>a+(p?f(p):40),0)/arr.length;
  const att=avg(ps.slice(8,11),p=>sv(p,'SHO')*.5+sv(p,'DRI')*.25+sv(p,'PAC')*.25);
  const mid=avg(ps.slice(5,8),p=>sv(p,'PAS')*.5+sv(p,'DRI')*.3+sv(p,'PHY')*.2);
@@ -820,6 +830,7 @@ function moveAll(dt){
   pl.vx=dx/d*st/dt;pl.vz=dz/d*st/dt;pl.x+=pl.vx*dt;pl.z+=pl.vz*dt;
   pl.fx=pl.vx;pl.fz=pl.vz}
  for(const pl of M.pl){pl.x=clamp(pl.x,-53,53);pl.z=clamp(pl.z,-34,34)}}
+function credit(pl,k){if(!pl||pl.side!==0||!pl.p)return;const st=S.season.pst??={};const id=pl.p.id;st[id]??={g:0,a:0,sv:0,tk:0};st[id][k]++}
 function say(t,goal){const li=document.createElement('li');li.textContent=`${Math.floor(M.min)}' ${t}`;if(goal)li.className='goal';$('feed').prepend(li)}
 function banner(t){const b=$('bnr');if(!b)return;b.textContent=t;b.style.opacity=1;clearTimeout(banner.t);banner.t=setTimeout(()=>b.style.opacity=0,1700)}
 function startFlight(f){f.t=0;BL.fl=f;BL.owner=null;BL.last=f.from.side;BL.vx=BL.vz=0}
@@ -862,7 +873,7 @@ function shoot(o){
 function scoreFor(side,sh){
  if(side===0)M.hs++;else M.as++;
  $('mS').textContent=`${M.hs} - ${M.as}`;say(`GOAL! ${sh.name} scores!`,true);banner('GOAL!');
- sh.cel=2.2;M.resetT=2.8;M.kickSide=1-side;BL.owner=null;BL.fl=null;BL.vx=BL.vz=0;BL.h=0;
+ credit(sh,'g');if(BL.assist&&BL.assist!==sh&&BL.assist.side===sh.side)credit(BL.assist,'a');BL.assist=null;sh.cel=2.2;M.resetT=2.8;M.kickSide=1-side;BL.owner=null;BL.fl=null;BL.vx=BL.vz=0;BL.h=0;
 
 }
 function kickoffReset(side){
@@ -871,12 +882,12 @@ function kickoffReset(side){
 function landed(f){
  if(f.kind==='shot'){const sh=f.from;
   if(f.outcome==='goal'){scoreFor(sh.side,sh);return}
-  if(f.outcome==='save'){const gk=M.pl[(1-sh.side)*11];gk.diveT=0.7;gk.diveS=f.tz>gk.z?1:-1;
+  if(f.outcome==='save'){const gk=M.pl[(1-sh.side)*11];credit(gk,'sv');gk.diveT=0.7;gk.diveS=f.tz>gk.z?1:-1;
    BL.owner=gk;gk.hold=1.5;BL.last=gk.side;say(`${gk.name} gets down and saves it!`);return}
   BL.vx=(f.tx-f.fx)*0.12;BL.vz=(f.tz-f.fz)*0.12;BL.last=sh.side;say(`${sh.name} misses the target.`);return}
- if(f.icep&&Math.random()<f.icepP){BL.owner=f.icep;f.icep.hold=0.6;BL.last=f.icep.side;if(f.icep.side===0||f.from.side===0)say(`${f.icep.name} intercepts!`);return}
+ if(f.icep&&Math.random()<f.icepP){BL.assist=null;BL.owner=f.icep;f.icep.hold=0.6;BL.last=f.icep.side;if(f.icep.side===0||f.from.side===0)say(`${f.icep.name} intercepts!`);return}
  const r=f.rec;
- if(d2(r,{x:f.tx,z:f.tz})<3.5){BL.owner=r;r.hold=1.0+Math.random()*0.8;BL.last=r.side;return}
+ if(d2(r,{x:f.tx,z:f.tz})<3.5){BL.assist=f.from;BL.owner=r;r.hold=1.0+Math.random()*0.8;BL.last=r.side;return}
  BL.vx=(f.tx-f.fx)*0.08;BL.vz=(f.tz-f.fz)*0.08;BL.last=f.from.side}
 function advanceBall(dt){
  if(BL.fl){const f=BL.fl;f.t+=dt/f.dur;const t=Math.min(1,f.t);
@@ -903,7 +914,7 @@ function duels(){
  for(const d of M.pl){if(d.side===o.side||d.idx===0||d.cool>0)continue;if(d2(d,o)>2.6)continue;
   d.cool=0.5;
   const winP=clamp(0.5+(d.a.def*0.5+d.a.phy*0.3-o.a.dri*0.5-o.a.pac*0.2)/120,0.12,0.8);
-  if(Math.random()<winP){BL.owner=d;d.hold=0.8;d.tk=0.35;o.hold=0;M.stat.tackle++;BL.last=d.side;
+  if(Math.random()<winP){credit(d,'tk');BL.owner=d;d.hold=0.8;d.tk=0.35;o.hold=0;M.stat.tackle++;BL.last=d.side;
    if(d.side===0||o.side===0)say(`${d.name} wins it back with a strong tackle!`);return}
   if(Math.random()<0.12){ // foul
    const goalX=o.side?-52.5:52.5;
@@ -974,7 +985,7 @@ function resolvePen(choice){
  const guessRight=shotDir===diveDir;
  const saved=guessRight?Math.random()<clamp(0.6+(gk.a.gk-taker.a.sho)*0.004,0.3,0.9):Math.random()<0.05;
  const goal=!saved&&Math.random()<clamp(0.85+(taker.a.sho-gk.a.gk)*0.002,0.6,0.97);
- const goalX=sd===0?52.5:-52.5,spotX=sd===0?41.5:-41.5;
+ BL.assist=null;const goalX=sd===0?52.5:-52.5,spotX=sd===0?41.5:-41.5;
  taker.x=taker.tx=spotX;taker.z=taker.tz=0;taker.vx=taker.vz=0;taker.lock=2.5;taker.fx=Math.sign(goalX-spotX);taker.fz=0;
  taker.kickT=0.35;taker.hold=0;taker.dribble=false;
  gk.x=gk.tx=ds===0?-50:50;gk.z=gk.tz=0;gk.vx=gk.vz=0;gk.lock=0.8;
@@ -990,7 +1001,7 @@ function resolvePen(choice){
 function finishMatch(){const s=S.season,me=s.teams[0],op=s.teams[M.oi];const hg=M.hs,ag=M.as;
  applyRes(me,op,hg,ag);
  const win=hg>ag,draw=hg===ag;
- S.coins+=(win?150:draw?60:20)+hg*10;S.played++;track('play');if(hg)track('goal',hg);
+ S.coins+=Math.round(((win?150:draw?60:20)+hg*10)*(1+0.25*S.div));S.played++;track('play');if(hg)track('goal',hg);
  if(win){S.wins++;S.streak++;S.bestStreak=Math.max(S.bestStreak,S.streak);track('win')}else S.streak=0;
  s.sched[s.md].forEach(([a,b])=>{if(a===0||b===0)return;const [x,y]=qsim(s.teams[a].r,s.teams[b].r);applyRes(s.teams[a],s.teams[b],x,y)});
  s.md++;
@@ -1001,12 +1012,18 @@ $('mC').onclick=()=>{$('match').hidden=true;cancelAnimationFrame(rafId);finishMa
 function playMatchday(){const s=S.season;if(s.md>=s.sched.length)return;
  const pair=s.sched[s.md].find(([a,b])=>a===0||b===0),oi=pair[0]===0?pair[1]:pair[0];
  const me=userStr();
- openMatch(me,oppStr(s.teams[oi].r),s.teams[oi].n,oi)}
+ openMatch(me,oppStr(s.teams[oi].r-3-S.div),s.teams[oi].n,oi)}
 
 function endSeason(){const st=standings(),rank=st.findIndex(t=>t.u)+1;let msg;
  if(rank===1&&S.div===2){S.trophies++;S.coins+=1500;msg='Champions! Division 1 title won. +1500 coins.'}
  else if(rank===1){S.div++;S.coins+=600;msg=`Promoted to ${DIVS[S.div].n}! +600 coins.`}
  else{S.coins+=200;msg=`You finished ${rank}${rank===2?'nd':rank===3?'rd':'th'}. +200 coins. Keep working on your XI.`}
+ const pst=S.season.pst||{},mult=1+0.25*S.div;
+ const top=fn=>{let b=null,bv=0;for(const[id,st]of Object.entries(pst)){const v=fn(st);if(v>bv){bv=v;b=id}}return b};
+ const bd=top(st=>st.g*3+st.a*2),gg=top(st=>st.sv*2+st.tk),aw=[];
+ if(bd){const q=getP(bd),c=Math.round(2000*mult);S.coins+=c;S.awards=[...(S.awards||[]),{t:"Ballon d'Or",p:q.name}];aw.push(`Ballon d'Or: ${q.name} (+${c} coins)`)}
+ if(gg){const q=getP(gg),c=Math.round(1500*mult);S.coins+=c;S.awards=[...(S.awards||[]),{t:'Golden Glove',p:q.name}];aw.push(`Golden Glove: ${q.name} (+${c} coins)`)}
+ if(aw.length)msg+='<br>'+aw.join('<br>');
  newSeason();save();
  const dlg=$('dlg');dlg.innerHTML=`<h3 class="s">Season over</h3><p>${msg}</p><div style="margin-top:12px"><button class="buy" id="okS">Start next season</button></div>`;
  dlg.showModal();$('okS').onclick=()=>{dlg.close();renderAll()}}
@@ -1039,19 +1056,20 @@ $('shop').onclick=e=>{const b=e.target.closest('.buy');if(b&&!b.disabled)openPac
 let filter='all';
 function renderTabs(){$('tabs').innerHTML=[{k:'all',n:'All'},{k:'icon',n:'Icons'},...TIERS].map(t=>`<button class="tab" aria-pressed="${filter===t.k}" data-f="${t.k}">${t.n}</button>`).join('')}
 $('tabs').onclick=e=>{const b=e.target.closest('.tab');if(b){filter=b.dataset.f;renderTabs();renderGrid()}};
-function renderGrid(){const l=P.filter(p=>filter==='all'||(filter==='icon'?p.icon:TIERS[ti(p)].k===filter)).sort((a,b)=>eff(b)-eff(a));
+function renderGrid(){const base=[...P,...MEMES],extra=Object.keys(S.own).filter(k=>k.endsWith('#p')).map(getP);const l=[...base,...extra].filter(p=>filter==='all'||(filter==='icon'?p.icon:TIERS[ti(p)].k===filter)).sort((a,b)=>eff(b)-eff(a));
  $('grid').innerHTML=l.map(p=>S.own[p.id]?`<button class="cell" data-id="${p.id}" aria-label="${p.name}">${S.own[p.id].n>1?`<span class="n">×${S.own[p.id].n}</span>`:''}${card(p,10.4)}</button>`:`<div class="lock">?</div>`).join('');hydrate($('grid'))}
 $('grid').onclick=e=>{const c=e.target.closest('.cell');if(c)openCard(c.dataset.id)};
-function openCard(id){const p=P.find(x=>x.id===id),o=S.own[id],dlg=$('dlg'),cost=200*(o.lvl+1),canT=o.lvl<5&&o.n>=2&&S.coins>=cost;
- dlg.innerHTML=`<div class="mod"><div>${card(p,15)}</div><div class="opts"><h3 class="s">${p.name}</h3><div class="muted">Level +${o.lvl} · rating ${eff(p)} · ${o.n} cop${o.n>1?'ies':'y'}</div>
+function openCard(id){const p=getP(id),o=S.own[id],dlg=$('dlg'),cost=200*(o.lvl+1),canT=o.lvl<5&&o.n>=2&&S.coins>=cost;
+ dlg.innerHTML=`<div class="mod"><div>${card(p,15)}</div><div class="opts"><h3 class="s">${p.name}</h3><div class="muted">Level +${o.lvl} · rating ${eff(p)} · ${o.n} cop${o.n>1?'ies':'y'} · Prime Mutations: ${S.primes||0}</div>
   <button class="buy" id="trainBtn" ${canT?'':'disabled'}>${o.lvl>=5?'MAX LEVEL':'TRAIN +1 · '+cost}</button>
   <div class="muted" style="font-size:12px">Training uses one spare copy. Each level adds +1 rating.</div>
   <button class="kb" data-kit="club" aria-pressed="${o.kit!=='country'}"><b>Club jersey</b><span>${CL[p.club][0]}</span></button>
   <button class="kb" data-kit="country" aria-pressed="${o.kit==='country'}"><b>Country jersey</b><span>${NA[p.nat][0]}</span></button>
+  ${(!id.endsWith('#p')&&!S.own[id+'#p']&&(S.primes||0)>0)?'<button class="buy" id="primeBtn">MAKE PRIME +1 · uses 1 Prime Mutation</button>':''}
   <button class="ghost" id="cl">Close</button></div></div>`;
  hydrate(dlg);if(!dlg.open)dlg.showModal();
  dlg.querySelectorAll('.kb').forEach(b=>b.onclick=()=>{o.kit=b.dataset.kit;save();openCard(id);renderGrid()});
- $('trainBtn').onclick=()=>train(id);$('cl').onclick=()=>{dlg.close();renderAll()}}
+ $('trainBtn').onclick=()=>train(id);if($('primeBtn'))$('primeBtn').onclick=()=>makePrime(id);$('cl').onclick=()=>{dlg.close();renderAll()}}
 $('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()};
 function renderAll(){$('hCoins').textContent=S.coins;renderHome();renderPlay();renderShop();renderGrid();renderSquad();renderTabs()}
 
